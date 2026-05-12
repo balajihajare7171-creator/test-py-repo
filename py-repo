@@ -1,0 +1,184 @@
+from tkinter import *
+from tkinter import messagebox
+import sqlite3
+
+# ================= DATABASE =================
+
+conn = sqlite3.connect("admission.db")
+cursor = conn.cursor()
+
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS students(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT,
+    father TEXT,
+    course TEXT,
+    mobile TEXT,
+    email TEXT
+)
+""")
+
+conn.commit()
+
+# ================= FUNCTIONS =================
+
+def save_data():
+    name = name_entry.get()
+    father = father_entry.get()
+    course = course_entry.get()
+    mobile = mobile_entry.get()
+    email = email_entry.get()
+
+    if name == "" or course == "":
+        messagebox.showerror("Error", "Name and Course are Required")
+        return
+
+    cursor.execute("""
+    INSERT INTO students(name, father, course, mobile, email)
+    VALUES (?, ?, ?, ?, ?)
+    """, (name, father, course, mobile, email))
+
+    conn.commit()
+
+    messagebox.showinfo("Success", "Admission Saved Successfully")
+
+    clear_fields()
+    show_students()
+
+
+def show_students():
+    listbox.delete(0, END)
+
+    cursor.execute("SELECT * FROM students")
+    rows = cursor.fetchall()
+
+    for row in rows:
+        listbox.insert(END, row)
+
+
+def search_student():
+    listbox.delete(0, END)
+
+    search_name = search_entry.get()
+
+    cursor.execute("""
+    SELECT * FROM students WHERE name LIKE ?
+    """, ('%' + search_name + '%',))
+
+    rows = cursor.fetchall()
+
+    for row in rows:
+        listbox.insert(END, row)
+
+
+def delete_student():
+    selected = listbox.get(ACTIVE)
+
+    if not selected:
+        return
+
+    student_id = selected[0]
+
+    cursor.execute("DELETE FROM students WHERE id=?", (student_id,))
+    conn.commit()
+
+    messagebox.showinfo("Deleted", "Student Deleted")
+
+    show_students()
+
+
+def clear_fields():
+    name_entry.delete(0, END)
+    father_entry.delete(0, END)
+    course_entry.delete(0, END)
+    mobile_entry.delete(0, END)
+    email_entry.delete(0, END)
+
+# ================= GUI =================
+
+root = Tk()
+root.title("Admission Management System")
+root.geometry("800x600")
+root.configure(bg="lightblue")
+
+title = Label(root,
+              text="Admission Management System",
+              font=("Arial", 20, "bold"),
+              bg="lightblue",
+              fg="darkblue")
+title.pack(pady=10)
+
+# ===== FORM =====
+
+form_frame = Frame(root, bg="lightblue")
+form_frame.pack()
+
+Label(form_frame, text="Student Name", bg="lightblue").grid(row=0, column=0, padx=10, pady=5)
+name_entry = Entry(form_frame, width=30)
+name_entry.grid(row=0, column=1)
+
+Label(form_frame, text="Father Name", bg="lightblue").grid(row=1, column=0, padx=10, pady=5)
+father_entry = Entry(form_frame, width=30)
+father_entry.grid(row=1, column=1)
+
+Label(form_frame, text="Course", bg="lightblue").grid(row=2, column=0, padx=10, pady=5)
+course_entry = Entry(form_frame, width=30)
+course_entry.grid(row=2, column=1)
+
+Label(form_frame, text="Mobile", bg="lightblue").grid(row=3, column=0, padx=10, pady=5)
+mobile_entry = Entry(form_frame, width=30)
+mobile_entry.grid(row=3, column=1)
+
+Label(form_frame, text="Email", bg="lightblue").grid(row=4, column=0, padx=10, pady=5)
+email_entry = Entry(form_frame, width=30)
+email_entry.grid(row=4, column=1)
+
+# ===== BUTTONS =====
+
+button_frame = Frame(root, bg="lightblue")
+button_frame.pack(pady=10)
+
+Button(button_frame,
+       text="Save Admission",
+       command=save_data,
+       bg="green",
+       fg="white",
+       width=15).grid(row=0, column=0, padx=10)
+
+Button(button_frame,
+       text="View Students",
+       command=show_students,
+       bg="blue",
+       fg="white",
+       width=15).grid(row=0, column=1, padx=10)
+
+Button(button_frame,
+       text="Delete Student",
+       command=delete_student,
+       bg="red",
+       fg="white",
+       width=15).grid(row=0, column=2, padx=10)
+
+# ===== SEARCH =====
+
+search_frame = Frame(root, bg="lightblue")
+search_frame.pack(pady=10)
+
+Label(search_frame, text="Search Name", bg="lightblue").grid(row=0, column=0)
+
+search_entry = Entry(search_frame, width=30)
+search_entry.grid(row=0, column=1, padx=10)
+
+Button(search_frame,
+       text="Search",
+       command=search_student,
+       bg="orange").grid(row=0, column=2)
+
+# ===== LISTBOX =====
+
+listbox = Listbox(root, width=100, height=15)
+listbox.pack(pady=20)
+
+show_students()
+
+root.mainloop()
